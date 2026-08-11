@@ -59,6 +59,19 @@ async function openLandingPage(page) {
   log.ok(`Landing page loaded: ${page.url()}`);
 }
 
+async function fillLeadForm(page) {
+  for (const field of FIELDS) {
+    const value = CONFIG.lead[field.key];
+    const input = page.getByLabel(field.label);
+
+    await input.fill(value);
+
+    // Read back rather than trusting fill() - proves the value reached the DOM.
+    assertEquals(await input.inputValue(), value, `${field.label} field`);
+    log.ok(`Filled ${field.label} = "${value}"`);
+  }
+}
+
 async function main() {
   log.info(`Starting run (${CONFIG.headed ? 'headed' : 'headless'})`);
 
@@ -72,6 +85,7 @@ async function main() {
 
   try {
     await step('Open landing page', () => openLandingPage(page));
+    await step('Fill lead form', () => fillLeadForm(page));
     log.ok('Run finished successfully');
     process.exitCode = 0;
   } catch (error) {
