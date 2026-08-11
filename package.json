@@ -1,0 +1,15 @@
+{
+  "name": "jones-automation-exercise",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright automation for the Jones home assignment",
+  "main": "index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "playwright": "^1.62.1"
+  }
+}
