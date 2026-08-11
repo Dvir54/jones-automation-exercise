@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Runtime output (screenshots produced by the automation)
+artifacts/
+
+# Internal working docs and source material — not part of the deliverable
+docs/
+*.pdf
+
+# OS / editor noise
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
