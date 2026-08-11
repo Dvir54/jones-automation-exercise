@@ -1,6 +1,8 @@
 'use strict';
 
 const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
 
 const CONFIG = {
   baseUrl: 'https://test.netlify.app/',
@@ -51,6 +53,23 @@ function assertEquals(actual, expected, what) {
   }
 }
 
+function timestamp() {
+  // Colons and dots are not legal in Windows filenames.
+  return new Date().toISOString().replace(/[:.]/g, '-');
+}
+
+async function capture(page, label) {
+  fs.mkdirSync(CONFIG.artifactsDir, { recursive: true });
+  const file = path.join(CONFIG.artifactsDir, `${timestamp()}_${label}.png`);
+
+  await page.screenshot({ path: file, fullPage: true });
+
+  if (!fs.existsSync(file)) {
+    throw new Error(`Screenshot was not written to disk: ${file}`);
+  }
+  return file;
+}
+
 async function openLandingPage(page) {
   await page.goto(CONFIG.baseUrl, { waitUntil: 'domcontentloaded' });
   await page
@@ -95,6 +114,19 @@ async function selectEmployeeRange(page) {
   log.ok(`Employees changed ${CONFIG.employees.from} -> ${CONFIG.employees.to}`);
 }
 
+async function captureBeforeSubmit(page) {
+  // The screenshot is the evidence for R2, so confirm it will actually show a filled form.
+  for (const field of FIELDS) {
+    const value = await page.getByLabel(field.label).inputValue();
+    if (value === '') {
+      throw new Error(`${field.label} is empty at screenshot time`);
+    }
+  }
+
+  const file = await capture(page, 'before-submit');
+  log.ok(`Screenshot before submit: ${file}`);
+}
+
 async function main() {
   log.info(`Starting run (${CONFIG.headed ? 'headed' : 'headless'})`);
 
@@ -110,6 +142,7 @@ async function main() {
     await step('Open landing page', () => openLandingPage(page));
     await step('Fill lead form', () => fillLeadForm(page));
     await step('Select employee range', () => selectEmployeeRange(page));
+    await step('Screenshot before submit', () => captureBeforeSubmit(page));
     log.ok('Run finished successfully');
     process.exitCode = 0;
   } catch (error) {
