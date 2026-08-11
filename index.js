@@ -127,6 +127,27 @@ async function captureBeforeSubmit(page) {
   log.ok(`Screenshot before submit: ${file}`);
 }
 
+async function submitForm(page) {
+  await page.getByRole('button', { name: 'Request a call back' }).click();
+  log.ok('Clicked "Request a call back"');
+}
+
+async function verifyThankYouPage(page) {
+  // Two independent signals: the navigation landed, and the page is really the thank-you page.
+  await page.waitForURL(/thank-you\.html/, { timeout: CONFIG.timeout });
+  await page
+    .getByRole('heading', { name: 'Thank You!' })
+    .waitFor({ state: 'visible' });
+
+  // R5: the line the brief explicitly asks for.
+  console.log('Reached the thank you page');
+
+  log.ok(`Landed URL: ${page.url()}`);
+
+  const file = await capture(page, 'thank-you');
+  log.ok(`Screenshot of thank you page: ${file}`);
+}
+
 async function main() {
   log.info(`Starting run (${CONFIG.headed ? 'headed' : 'headless'})`);
 
@@ -143,6 +164,8 @@ async function main() {
     await step('Fill lead form', () => fillLeadForm(page));
     await step('Select employee range', () => selectEmployeeRange(page));
     await step('Screenshot before submit', () => captureBeforeSubmit(page));
+    await step('Submit form', () => submitForm(page));
+    await step('Verify thank you page', () => verifyThankYouPage(page));
     log.ok('Run finished successfully');
     process.exitCode = 0;
   } catch (error) {
