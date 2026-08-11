@@ -196,6 +196,15 @@ async function main() {
   } catch (error) {
     log.fail(`Step failed: ${currentStep}`);
     log.fail(error.message);
+
+    // Screenshot the failure, but never let a screenshot problem mask the real error.
+    try {
+      const file = await capture(page, 'FAILURE');
+      log.fail(`Failure screenshot: ${file}`);
+    } catch (screenshotError) {
+      log.fail(`Could not capture a failure screenshot: ${screenshotError.message}`);
+    }
+
     process.exitCode = 1;
   } finally {
     await browser.close();
