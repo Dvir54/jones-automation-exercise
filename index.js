@@ -72,6 +72,29 @@ async function fillLeadForm(page) {
   }
 }
 
+async function selectEmployeeRange(page) {
+  const select = page.getByLabel('Number of Employees');
+
+  // The brief asks to change the value FROM 1-10 TO 51-500. Asserting only the end state
+  // would pass even if the control had already been on 51-500 and nothing actually changed.
+  assertEquals(
+    await select.inputValue(),
+    CONFIG.employees.from,
+    'Employees dropdown before the change'
+  );
+
+  // The <option> elements carry no value attribute, so select by label, not by value.
+  await select.selectOption({ label: CONFIG.employees.to });
+
+  assertEquals(
+    await select.inputValue(),
+    CONFIG.employees.to,
+    'Employees dropdown after the change'
+  );
+
+  log.ok(`Employees changed ${CONFIG.employees.from} -> ${CONFIG.employees.to}`);
+}
+
 async function main() {
   log.info(`Starting run (${CONFIG.headed ? 'headed' : 'headless'})`);
 
@@ -86,6 +109,7 @@ async function main() {
   try {
     await step('Open landing page', () => openLandingPage(page));
     await step('Fill lead form', () => fillLeadForm(page));
+    await step('Select employee range', () => selectEmployeeRange(page));
     log.ok('Run finished successfully');
     process.exitCode = 0;
   } catch (error) {
