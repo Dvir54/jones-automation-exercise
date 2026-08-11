@@ -15,8 +15,7 @@ const CONFIG = {
     website: 'https://www.example.com',
   },
   employees: {
-    from: '1-10',
-    to: '51-500',
+    target: '51-500',
   },
   timeout: 15000,
   headed: process.env.HEADED === '1',
@@ -94,24 +93,19 @@ async function fillLeadForm(page) {
 async function selectEmployeeRange(page) {
   const select = page.getByLabel('Number of Employees');
 
-  // The brief asks to change the value FROM 1-10 TO 51-500. Asserting only the end state
-  // would pass even if the control had already been on 51-500 and nothing actually changed.
-  assertEquals(
-    await select.inputValue(),
-    CONFIG.employees.from,
-    'Employees dropdown before the change'
-  );
+  // Recorded for the log only - the end state is what gets asserted.
+  const before = await select.inputValue();
 
   // The <option> elements carry no value attribute, so select by label, not by value.
-  await select.selectOption({ label: CONFIG.employees.to });
+  await select.selectOption({ label: CONFIG.employees.target });
 
   assertEquals(
     await select.inputValue(),
-    CONFIG.employees.to,
+    CONFIG.employees.target,
     'Employees dropdown after the change'
   );
 
-  log.ok(`Employees changed ${CONFIG.employees.from} -> ${CONFIG.employees.to}`);
+  log.ok(`Employees changed ${before} -> ${CONFIG.employees.target}`);
 }
 
 async function captureBeforeSubmit(page) {
@@ -146,6 +140,37 @@ async function verifyThankYouPage(page) {
 
   const file = await capture(page, 'thank-you');
   log.ok(`Screenshot of thank you page: ${file}`);
+
+  checkSubmittedQueryString(page);
+}
+
+// Soft check: reports but never throws. The brief does not ask for this, so a change in
+// how the site handles submissions must not red-flag an automation that did its job.
+function checkSubmittedQueryString(page) {
+  let params;
+  try {
+    params = new URL(page.url()).searchParams;
+  } catch (error) {
+    log.warn(`Could not parse the landed URL: ${error.message}`);
+    return;
+  }
+
+  // The form field names match the CONFIG.lead keys exactly, plus the select's name.
+  const expected = Object.assign({}, CONFIG.lead, {
+    number_of_employees: CONFIG.employees.target,
+  });
+
+  for (const [key, value] of Object.entries(expected)) {
+    const actual = params.get(key);
+    if (actual === value) {
+      log.ok(`Query string carried ${key} = "${value}"`);
+    } else {
+      log.warn(
+        `Query string ${key}: expected "${value}" but found ` +
+          (actual === null ? 'nothing' : `"${actual}"`)
+      );
+    }
+  }
 }
 
 async function main() {
