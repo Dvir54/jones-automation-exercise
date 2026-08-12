@@ -6,7 +6,6 @@ artifacts/
 
 # Internal working docs and source material — not part of the deliverable
 docs/
-*.pdf
 
 # OS / editor noise
 Thumbs.db
